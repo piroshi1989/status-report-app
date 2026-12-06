@@ -67,6 +67,8 @@ python run.py
   CRP は v1.3.x の DB へは設定キー `report_layout_crp_added` で 1 回だけ追加する。
   `is_active` は画面上「帳票に表示」。身長・体重・筋肉量は非表示だが取込はされ、
   BMI・SMI・体重増減率の算出に使う(`importer.DERIVED_INPUTS`、基準マスタに「取込のみ」と表示)。
+- 報告書の行は区分ごとにまとめる(`report.group_by_category`: 区分の順は表示順で最初に出る順、
+  区分内は表示順)。区分欄は画面・PDF とも先頭行だけに出して縦に結合する(`ReportData.category_rowspans`)。
 - 評価基準 Excel の基準値は「この値以上」の区切り。最小の基準値が 0 より大きいブロック
   (CRP の「以下」の書き方など)は取込プレビューで注意を出す。
 - 項目属性 `pm_display`(SMI=PM無のみ / 下腿周囲長=PM有のみ)、`unmeasured_score`・

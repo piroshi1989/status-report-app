@@ -265,3 +265,54 @@ def test_item_form_calls_the_checkbox_show_on_report(client):
         item = repo.get_item_by_name(conn, "筋肉量")
     page = client.get(f"/criteria/{item['id']}").text
     assert "帳票に表示する" in page
+
+
+# --- 区分ごとにまとめる(並び順・区分欄の結合) ----------------------------------------
+
+def _fresh_report(conn):
+    pid = repo.create_patient(conn, code="G", name="g", sex="M", birth_date="1945-01-01")
+    sid = repo.create_session(conn, 1, "2026-07-01", "a.xlsx")
+    return pid, sid
+
+
+def test_report_groups_lines_by_category_even_if_sort_order_is_mixed(tmp_env):
+    """表示順が区分をまたいでいても、区分ごとにまとめて並べる(区分内は表示順)."""
+    db.init_db(seed=True)
+    with db.get_conn() as conn:
+        repo.create_item(conn, name="施設独自の看護項目", category="看護", sort_order=900, in_radar=1)
+        pid, sid = _fresh_report(conn)
+        data = build_report(conn, pid, sid)
+    names = [ln.name for ln in data.lines]
+    assert names[names.index("CRP") + 1] == "施設独自の看護項目"
+    assert names[names.index("施設独自の看護項目") + 1] == "Barthel Index"
+    assert data.radar_labels == [ln.name for ln in data.lines if ln.in_radar]
+    cats = [ln.category for ln in data.lines]
+    assert cats == sorted(cats, key=["看護", "体力", "栄養"].index)
+
+
+def test_category_rowspans_cover_each_group_once(tmp_env):
+    db.init_db(seed=True)
+    with db.get_conn() as conn:
+        pid, sid = _fresh_report(conn)
+        data = build_report(conn, pid, sid)
+    # 看護 9 行(CRP を含む)・体力 6 行・栄養 4 行
+    assert data.category_rowspans() == [9] + [0] * 8 + [6] + [0] * 5 + [4] + [0] * 3
+
+
+def test_pdf_and_screen_merge_the_category_column(client):
+    from reportlab.platypus import Table
+
+    from app.services.pdf import build_flowables
+
+    with db.get_conn() as conn:
+        pid, sid = _fresh_report(conn)
+        data = build_report(conn, pid, sid)
+    tbl = next(f for f in build_flowables(data) if isinstance(f, Table))
+    col0 = [row[0].getPlainText() for row in tbl._cellvalues[1:]]
+    assert col0 == ["看護"] + [""] * 8 + ["体力"] + [""] * 5 + ["栄養"] + [""] * 3
+    spans = [(c[1], c[2]) for c in tbl._spanCmds]
+    assert ((0, 1), (0, 9)) in spans and ((0, 10), (0, 15)) in spans and ((0, 16), (0, 19)) in spans
+
+    page = client.get(f"/report?session_id={sid}&patient_id={pid}").text
+    assert '<td rowspan="9"' in page and '<td rowspan="6"' in page and '<td rowspan="4"' in page
+    assert page.count(">看護</td>") == 1
