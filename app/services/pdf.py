@@ -123,11 +123,13 @@ def build_flowables(
     header = ["区分", "評価項目", "前回", "今回", "単位", "相対評価", "★表記", "コメント"]
     table_data = [[Paragraph(h, st["cell"]) for h in header]]
     row_bgs = []
+    rowspans = data.category_rowspans()
     for i, line in enumerate(data.lines, start=1):
         # 未計測でも評価が付く項目(HbA1c=★5 等)は評価を出す
         score_txt = "―" if line.score is None else str(line.score)
         table_data.append([
-            Paragraph(line.category, st["cell"]),
+            # 区分は区分のまとまりの先頭行だけに出し、下で縦に結合する
+            Paragraph(line.category if rowspans[i - 1] else "", st["cell"]),
             Paragraph(line.name, st["cell"]),
             Paragraph(line.prev_text, st["cell"]),
             Paragraph(_fmt_value(line), st["cell"]),
@@ -152,6 +154,9 @@ def build_flowables(
     ]
     for idx, bg in row_bgs:
         style.append(("BACKGROUND", (0, idx), (-1, idx), bg))
+    for i, span in enumerate(rowspans, start=1):
+        if span > 1:
+            style.append(("SPAN", (0, i), (0, i + span - 1)))
     tbl.setStyle(TableStyle(style))
     flow.append(tbl)
     flow.append(Spacer(1, 5 * mm))

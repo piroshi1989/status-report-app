@@ -46,6 +46,16 @@ class ReportData:
     def radar_items(self) -> list[ReportLine]:
         return [ln for ln in self.lines if ln.in_radar]
 
+    def category_rowspans(self) -> list[int]:
+        """区分欄の結合: 各行の rowspan。区分のまとまりの先頭行は行数、それ以外は 0."""
+        spans = [0] * len(self.lines)
+        start = 0
+        for i in range(1, len(self.lines) + 1):
+            if i == len(self.lines) or self.lines[i].category != self.lines[start].category:
+                spans[start] = i - start
+                start = i
+        return spans
+
 
 # 総合評価: ★4 以上の項目数 → 文言ランク(評価基準 Excel 最終版の計測結果入力シートと同じ区切り。
 # 帳票 18 項目中 14 以上=75〜100% / 8〜13=50〜74% / 5〜7=25〜49% / 4 以下=0〜24%)
@@ -112,6 +122,14 @@ def _radar_score(score: Optional[int]) -> int:
     return score or 0
 
 
+def group_by_category(items: list[sqlite3.Row]) -> list[sqlite3.Row]:
+    """表示順に並んだ項目を区分ごとにまとめる(区分の順は最初に出てくる順、区分内は表示順)."""
+    first_seen: dict[str, int] = {}
+    for i, it in enumerate(items):
+        first_seen.setdefault(it["category"] or "", i)
+    return sorted(items, key=lambda it: first_seen[it["category"] or ""])   # 安定ソート
+
+
 def items_for_patient(conn: sqlite3.Connection, patient: sqlite3.Row, age_band) -> list[sqlite3.Row]:
     """帳票に出す項目。SMI(pm_display=without_pm)と下腿周囲長(with_pm)を差し替える.
 
@@ -169,7 +187,7 @@ def build_report(conn: sqlite3.Connection, patient_id: int, session_id: int) -> 
     prev_age_band = (
         band_for(patient["birth_date"], prev_session["measured_on"]) if prev_session else None
     )
-    items = items_for_patient(conn, patient, age_band)
+    items = group_by_category(items_for_patient(conn, patient, age_band))
     # 総合評価は Excel と同じく帳票の既定 18 行だけで数える(施設独自項目は数えない)
     counted_ids = layout_item_ids(conn)
     weight_item = repo.get_item_by_name(conn, "体重")
