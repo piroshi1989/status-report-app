@@ -13,6 +13,7 @@ import matplotlib.pyplot as plt  # noqa: E402
 import numpy as np  # noqa: E402
 
 from .. import config  # noqa: E402
+from ..domain import CATEGORY_COLORS  # noqa: E402
 
 # 項目名と円の間隔(pt)。既定の 4pt だと「骨密度(腰椎)」等の長いラベルが円に食い込む。
 # 重ならない最小値は 16pt(実測)で、ラベルが増減しても耐えるよう少し余裕を持たせている。
@@ -85,8 +86,11 @@ def build_figure(
     scores: list[int],
     max_score: int = 5,
     prev_scores: list[int] | None = None,
+    categories: list[str] | None = None,
 ):
     """レーダーチャートの Figure/Axes を組み立てて返す(描画位置の検証用に分離).
+
+    ``categories`` を渡すと、各項目の扇形の背景を報告書の表と同じ区分色で塗る。
 
     ``prev_scores`` を渡すと前回セッションの系列を重ねる。初回セッション等で
     比較対象がないときは None を渡すこと(従来どおり 1 本だけ・凡例なしになる)。
@@ -117,6 +121,17 @@ def build_figure(
     ax.set_xticklabels(labels, fontproperties=font, fontsize=9)
     ax.tick_params(axis="x", pad=LABEL_PAD)
 
+    if categories:
+        # 各項目を中心にした扇形を区分色で塗る。グリッドや線より背面(zorder 0.5)。
+        width = 2 * np.pi / n
+        for angle, category in zip(angles[:-1], categories):
+            color = CATEGORY_COLORS.get(category)
+            if color is None:
+                continue
+            (sector,) = ax.bar(angle, max_score, width=width, bottom=0, color=color,
+                               edgecolor="none", zorder=0.5)
+            sector.set_label("区分")
+
     prev_line = None
     if prev_vals:
         # zorder は既定(2)のわずかに下。交差箇所で今回の線が上に出る。
@@ -140,9 +155,10 @@ def render_radar(
     scores: list[int],
     max_score: int = 5,
     prev_scores: list[int] | None = None,
+    categories: list[str] | None = None,
 ) -> bytes:
     """レーダーチャートを PNG バイト列で返す."""
-    fig, _ax = build_figure(labels, scores, max_score, prev_scores)
+    fig, _ax = build_figure(labels, scores, max_score, prev_scores, categories)
     buf = io.BytesIO()
     # 余白を切り抜かない(tight_layout で項目名は図に収まっている)。切り抜くと縦横比が崩れ、
     # 正方形の枠に流し込む PDF で円が歪む。

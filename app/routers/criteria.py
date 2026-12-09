@@ -9,7 +9,7 @@ from fastapi.responses import RedirectResponse
 
 from .. import repo, uploads
 from ..deps import get_db
-from ..domain import AGE_BANDS, AGE_BAND_LABELS
+from ..domain import AGE_BANDS, AGE_BAND_LABELS, normalize_category
 from ..services import criteria_importer
 from ..services.importer import DERIVED_INPUTS
 from ..templating import templates
@@ -52,10 +52,22 @@ def item_list(
     )
 
 
+def _category_choices(conn: sqlite3.Connection) -> list[str]:
+    """区分の入力候補(帳票の区分 + 既存項目の区分)。表記ゆれで区分が分かれるのを防ぐ."""
+    choices = ["看護", "体力", "栄養"]
+    for it in repo.list_items(conn, include_inactive=True):
+        cat = normalize_category(it["category"])
+        if cat and cat not in choices:
+            choices.append(cat)
+    return choices
+
+
 @router.get("/new")
-def new_item(request: Request):
+def new_item(request: Request, conn: sqlite3.Connection = Depends(get_db)):
     return templates.TemplateResponse(
-        "item_form.html", {"request": request, "item": None, "active": "criteria"}
+        "item_form.html",
+        {"request": request, "item": None, "active": "criteria",
+         "categories": _category_choices(conn)},
     )
 
 
@@ -73,7 +85,7 @@ def create_item(
     conn: sqlite3.Connection = Depends(get_db),
 ):
     item_id = repo.create_item(
-        conn, name=name, unit=unit, category=category,
+        conn, name=name, unit=unit, category=normalize_category(category),
         sort_order=int(sort_order or 0), direction=direction,
         in_radar=1 if in_radar in ("1", "on", "true") else 0,
         source_column=(source_column or None),
@@ -144,6 +156,7 @@ def item_detail(item_id: int, request: Request, conn: sqlite3.Connection = Depen
         {
             "request": request, "item": item, "criteria": crit,
             "age_bands": AGE_BANDS, "age_labels": AGE_BAND_LABELS, "active": "criteria",
+            "categories": _category_choices(conn),
         },
     )
 
@@ -168,7 +181,7 @@ def update_item(
     conn: sqlite3.Connection = Depends(get_db),
 ):
     repo.update_item(
-        conn, item_id, name=name, unit=unit, category=category,
+        conn, item_id, name=name, unit=unit, category=normalize_category(category),
         sort_order=int(sort_order or 0), direction=direction,
         in_radar=1 if in_radar in ("1", "on", "true") else 0,
         source_column=(source_column or None),

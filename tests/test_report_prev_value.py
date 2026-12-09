@@ -245,8 +245,10 @@ def test_pdf_radar_is_drawn_with_both_sessions(tmp_env):
 
     drawn = _pdf_radar_pixels(data)
     assert drawn == _pixels(render_radar(data.radar_labels, data.radar_scores,
-                                         prev_scores=data.radar_prev_scores))
-    assert drawn != _pixels(render_radar(data.radar_labels, data.radar_scores))
+                                         prev_scores=data.radar_prev_scores,
+                                         categories=data.radar_categories))
+    assert drawn != _pixels(render_radar(data.radar_labels, data.radar_scores,
+                                         categories=data.radar_categories))
 
 
 def test_report_page_radar_is_drawn_with_both_sessions(client):
@@ -265,5 +267,7 @@ def test_report_page_radar_is_drawn_with_both_sessions(client):
     assert rep.status_code == 200
     served = base64.b64decode(re.search(r'data:image/png;base64,([^"]+)"', rep.text).group(1))
     assert served == render_radar(data.radar_labels, data.radar_scores,
-                                  prev_scores=data.radar_prev_scores)
-    assert served != render_radar(data.radar_labels, data.radar_scores)
+                                  prev_scores=data.radar_prev_scores,
+                                  categories=data.radar_categories)
+    assert served != render_radar(data.radar_labels, data.radar_scores,
+                                  categories=data.radar_categories)

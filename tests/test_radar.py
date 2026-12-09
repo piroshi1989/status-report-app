@@ -76,8 +76,8 @@ def test_previous_series_is_a_dashed_grey_line_behind_the_current_one():
     assert prev_line.get_linestyle() != "-", "前回は破線で今回と区別する"
     assert prev_line.get_color() != curr_line.get_color()
     assert prev_line.get_zorder() < curr_line.get_zorder()
-    # 塗りは今回のぶん 1 つだけ(前回を塗ると今回が読み取れなくなる)
-    assert len(ax.patches) == 1
+    # 塗りは今回のぶん 1 つだけ(前回を塗ると今回が読み取れなくなる)。区分色の背景は別
+    assert len([p for p in ax.patches if p.get_label() != "区分"]) == 1
 
 
 def test_legend_says_which_series_is_which():
@@ -181,3 +181,27 @@ def test_labels_still_clear_the_circle_with_two_series():
             overlapping.append(label.get_text())
 
     assert overlapping == [], f"円に食い込んでいるラベル: {overlapping}"
+
+
+CATS = ["看護"] * 9 + ["体力"] * 6 + ["栄養"] * 4
+
+
+def test_sectors_are_painted_with_the_category_colors():
+    """各項目の扇形の背景を、表と同じ区分色で塗る."""
+    from matplotlib.colors import to_hex
+
+    from app.domain import CATEGORY_COLORS
+
+    fig, ax = build_figure(LABELS, [3] * len(LABELS), categories=CATS)
+    sectors = [p for p in ax.patches if p.get_label() == "区分"]
+    assert len(sectors) == len(LABELS)
+    assert [to_hex(p.get_facecolor()) for p in sectors] == [CATEGORY_COLORS[c] for c in CATS]
+    # 背景は今回の線・塗りより背面
+    curr = next(ln for ln in ax.lines if ln.get_label() == "今回")
+    assert all(p.get_zorder() < curr.get_zorder() for p in sectors)
+
+
+def test_unknown_category_leaves_the_sector_unpainted():
+    fig, ax = build_figure(["A", "B", "C"], [3, 3, 3], categories=["看護", "施設独自", ""])
+    sectors = [p for p in ax.patches if p.get_label() == "区分"]
+    assert len(sectors) == 1
