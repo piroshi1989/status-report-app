@@ -8,7 +8,7 @@ from typing import Optional
 
 from .. import repo
 from ..seed import layout_item_ids
-from ..domain import band_for, measured_display, stars
+from ..domain import band_for, measured_display, normalize_category, stars
 from .evaluation import EvalResult, evaluate, resolve_group
 
 
@@ -36,6 +36,7 @@ class ReportData:
     age_band: Optional[str]
     lines: list[ReportLine] = field(default_factory=list)
     radar_labels: list[str] = field(default_factory=list)
+    radar_categories: list[str] = field(default_factory=list)   # radar_labels と同じ並び
     radar_scores: list[int] = field(default_factory=list)
     # 前回セッションのスコア(radar_labels と同じ並び)。比較対象がなければ空。
     radar_prev_scores: list[int] = field(default_factory=list)
@@ -126,8 +127,8 @@ def group_by_category(items: list[sqlite3.Row]) -> list[sqlite3.Row]:
     """表示順に並んだ項目を区分ごとにまとめる(区分の順は最初に出てくる順、区分内は表示順)."""
     first_seen: dict[str, int] = {}
     for i, it in enumerate(items):
-        first_seen.setdefault(it["category"] or "", i)
-    return sorted(items, key=lambda it: first_seen[it["category"] or ""])   # 安定ソート
+        first_seen.setdefault(normalize_category(it["category"]), i)
+    return sorted(items, key=lambda it: first_seen[normalize_category(it["category"])])   # 安定ソート
 
 
 def items_for_patient(conn: sqlite3.Connection, patient: sqlite3.Row, age_band) -> list[sqlite3.Row]:
@@ -230,7 +231,7 @@ def build_report(conn: sqlite3.Connection, patient_id: int, session_id: int) -> 
             comment = "" if is_weight_change else "未測定"
         line = ReportLine(
             item_id=it["id"], name=it["name"], unit=it["unit"] or "",
-            category=it["category"] or "", in_radar=bool(it["in_radar"]),
+            category=normalize_category(it["category"]), in_radar=bool(it["in_radar"]),
             measured=measured, value=value, raw_text=raw_text,
             score=score, stars=stars(score),
             comment=comment,
@@ -243,6 +244,7 @@ def build_report(conn: sqlite3.Connection, patient_id: int, session_id: int) -> 
             any_measured = any_measured or result.measured
         if line.in_radar:
             data.radar_labels.append(it["name"])
+            data.radar_categories.append(line.category)
             data.radar_scores.append(_radar_score(score))
             if prev_session:
                 _r, prev_score, _c = _score(

@@ -316,3 +316,60 @@ def test_pdf_and_screen_merge_the_category_column(client):
     page = client.get(f"/report?session_id={sid}&patient_id={pid}").text
     assert '<td rowspan="9"' in page and '<td rowspan="6"' in page and '<td rowspan="4"' in page
     assert page.count(">看護</td>") == 1
+
+
+# --- 区分の表記ゆれ・区分色(表とレーダーで同じ色) ----------------------------------
+
+def test_category_with_stray_spaces_joins_its_group(tmp_env):
+    """「看護 」「看護　」のように空白が付いた区分も同じ区分としてまとめる(視力(左)の指摘)."""
+    db.init_db(seed=True)
+    with db.get_conn() as conn:
+        repo.create_item(conn, name="視力(左)", category="看護　", sort_order=15, in_radar=1)
+        pid, sid = _fresh_report(conn)
+        data = build_report(conn, pid, sid)
+    line = next(ln for ln in data.lines if ln.name == "視力(左)")
+    assert line.category == "看護"
+    names = [ln.name for ln in data.lines]
+    assert names.index("視力(左)") < names.index("Barthel Index")
+    assert data.category_rowspans()[0] == 10
+
+
+def test_item_save_strips_category_and_form_offers_existing_categories(client):
+    with db.get_conn() as conn:
+        item = repo.get_item_by_name(conn, "FRT")
+    form = {"name": item["name"], "unit": item["unit"] or "", "category": " 体力　",
+            "sort_order": str(item["sort_order"]), "direction": item["direction"],
+            "in_radar": "1", "is_active": "1"}
+    client.post(f"/criteria/{item['id']}/item", data=form, follow_redirects=False)
+    with db.get_conn() as conn:
+        assert repo.get_item(conn, item["id"])["category"] == "体力"
+    page = client.get(f"/criteria/{item['id']}").text
+    assert 'list="categories"' in page and '<option value="看護">' in page
+    assert 'list="categories"' in client.get("/criteria/new").text
+
+
+def test_radar_categories_follow_radar_labels(tmp_env):
+    db.init_db(seed=True)
+    with db.get_conn() as conn:
+        pid, sid = _fresh_report(conn)
+        data = build_report(conn, pid, sid)
+    assert len(data.radar_categories) == len(data.radar_labels)
+    by_name = dict(zip(data.radar_labels, data.radar_categories))
+    assert (by_name["HbA1c"], by_name["握力"], by_name["喫食率"]) == ("看護", "体力", "栄養")
+
+
+def test_report_table_rows_use_the_category_colors(client):
+    from reportlab.lib import colors
+    from reportlab.platypus import Table
+
+    from app.domain import CATEGORY_COLORS
+    from app.services.pdf import build_flowables
+
+    with db.get_conn() as conn:
+        pid, sid = _fresh_report(conn)
+        data = build_report(conn, pid, sid)
+    tbl = next(f for f in build_flowables(data) if isinstance(f, Table))
+    bgs = {cmd[1][1]: cmd[3] for cmd in tbl._bkgrndcmds if cmd[0] == "BACKGROUND" and cmd[1][1] > 0}
+    assert bgs[1] == colors.HexColor(CATEGORY_COLORS["看護"])      # 1 行目 = HbA1c
+    page = client.get(f"/report?session_id={sid}&patient_id={pid}").text
+    assert f'class="cat-row" style="background:{CATEGORY_COLORS["体力"]}"' in page

@@ -39,6 +39,8 @@ table { border-collapse: collapse; width: 100%; }
 th, td { border: 1px solid var(--line); padding: 7px 9px; text-align: left; vertical-align: middle; }
 th { background: #eef2f7; font-weight: 600; }
 tr:nth-child(even) td { background: #fafbfc; }
+/* 報告書の区分色の行は縞模様より区分色を優先(セルは行の色を引き継ぐ) */
+tr.cat-row td { background: inherit; }
 .center { text-align: center; }
 .right { text-align: right; }
 .stars { color: #e0a500; letter-spacing: 1px; white-space: nowrap; }
