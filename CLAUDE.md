@@ -73,6 +73,9 @@ python run.py
   区分色は `domain.CATEGORY_COLORS` を PDF の表・画面の表・レーダーの扇形の背景で共通に使う。
 - 評価基準 Excel の基準値は「この値以上」の区切り。最小の基準値が 0 より大きいブロック
   (CRP の「以下」の書き方など)は取込プレビューで注意を出す。
+- 測定結果の列見出しは空白・大文字小文字・全角半角をそろえて照合する(`importer._norm`)。
+- 評価基準 Excel の「視力」は、施設が追加した 視力(右)・視力(左) にも同じ基準を取り込む
+  (`criteria_importer._eye_items`。Excel に左右別の基準があればそちらを優先)。
 - 項目属性 `pm_display`(SMI=PM無のみ / 下腿周囲長=PM有のみ)、`unmeasured_score`・
   `unmeasured_comment`(未計測の HbA1c=★5、血圧=★1)。列追加は `db._ADDED_COLUMNS` で既存 DB に ALTER。
 - 総合評価は帳票項目のうち★4以上の個数(14以上/8〜13/5〜7/4以下 → summary_rank_1..4、

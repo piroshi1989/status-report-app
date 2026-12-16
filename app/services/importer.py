@@ -8,6 +8,7 @@ from __future__ import annotations
 
 import re
 import sqlite3
+import unicodedata
 from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Optional
@@ -24,9 +25,10 @@ PACEMAKER_HEADERS = ["ペースメーカー", "ペースメーカ", "pacemaker",
 
 
 def _norm(s) -> str:
+    """列見出しの照合用。空白・大文字小文字・全角半角(「視力（右）」と「視力(右)」など)をそろえる."""
     if s is None:
         return ""
-    return re.sub(r"\s+", "", str(s)).strip().lower()
+    return re.sub(r"\s+", "", unicodedata.normalize("NFKC", str(s))).lower()
 
 
 @dataclass

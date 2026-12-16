@@ -419,6 +419,19 @@ def _resolve_item(conn: sqlite3.Connection, excel_base: str) -> tuple[Optional[s
     return None, None
 
 
+# 施設が追加した左右別の視力項目。Excel の基準は「視力」1 つなので、左右の両方に同じ基準を使う
+_EYE_KEYS = {"視力右", "視力左", "右視力", "左視力"}
+
+
+def _eye_items(conn: sqlite3.Connection) -> list[sqlite3.Row]:
+    """視力(右)・視力(左)に当たる項目。項目名か取込列名で見つける(カッコの有無・全角半角は問わない)."""
+    def is_eye(text) -> bool:
+        return re.sub(r"[()]", "", _key(text)) in _EYE_KEYS
+
+    return [it for it in repo.list_items(conn, include_inactive=True)
+            if is_eye(it["name"]) or is_eye(it["source_column"])]
+
+
 def analyze(conn: sqlite3.Connection, path: Path) -> CriteriaPreview:
     parsed = collect(_read_workbook(path))
 
@@ -445,6 +458,12 @@ def analyze(conn: sqlite3.Connection, path: Path) -> CriteriaPreview:
                 )
                 continue
             merged[cond] = rows
+
+    if "視力" in resolved:
+        _item, spellings, by_sex = resolved["視力"]
+        for eye in _eye_items(conn):
+            # Excel に左右別の基準があれば(既に resolved にあれば)そちらを使う
+            resolved.setdefault(eye["name"], (eye, spellings, by_sex))
 
     plans: list[ItemPlan] = []
     for item_name, (item, spellings, by_sex) in resolved.items():
