@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import re
 import sqlite3
 from dataclasses import dataclass, field
 from typing import Optional
@@ -123,12 +124,26 @@ def _radar_score(score: Optional[int]) -> int:
     return score or 0
 
 
+def _pair_key(name: str) -> str:
+    """「骨密度(大腿骨)」「骨密度(腰椎)」のような組の共通部分(末尾のカッコを除いた名前)."""
+    return re.sub(r"\(.*\)$", "", normalize_category(name))
+
+
 def group_by_category(items: list[sqlite3.Row]) -> list[sqlite3.Row]:
-    """表示順に並んだ項目を区分ごとにまとめる(区分の順は最初に出てくる順、区分内は表示順)."""
-    first_seen: dict[str, int] = {}
+    """表示順に並んだ項目を区分ごとにまとめる(区分の順は最初に出てくる順、区分内は表示順)。
+
+    区分内では、カッコの前が同じ項目(骨密度・視力の左右など)を、先に出る方の位置で続けて並べる。
+    """
+    first_seen: dict = {}
+
+    def keys(it):
+        category = normalize_category(it["category"])
+        return category, (category, _pair_key(it["name"]))
+
     for i, it in enumerate(items):
-        first_seen.setdefault(normalize_category(it["category"]), i)
-    return sorted(items, key=lambda it: first_seen[normalize_category(it["category"])])   # 安定ソート
+        for key in keys(it):
+            first_seen.setdefault(key, i)
+    return sorted(items, key=lambda it: [first_seen[k] for k in keys(it)])   # 安定ソート
 
 
 def items_for_patient(conn: sqlite3.Connection, patient: sqlite3.Row, age_band) -> list[sqlite3.Row]:

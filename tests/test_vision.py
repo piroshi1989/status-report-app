@@ -95,3 +95,19 @@ def test_report_shows_score_and_comment_for_both_eyes(tmp_env, tmp_path, make_xl
         lines = {ln.name: ln for ln in build_report(conn, pid, sid).lines}
     assert (lines["視力(右)"].score, lines["視力(右)"].comment) == (5, "優れた視力です。")
     assert (lines["視力(左)"].score, lines["視力(左)"].comment) == (1, "眼科受診をお願いします。")
+
+
+@pytest.mark.parametrize("right,left", [("視力(右)", "視力(左)"), ("視力（右）", "視力(左)")])
+def test_paired_items_stay_adjacent_in_report(tmp_env, right, left):
+    """カッコの前が同じ項目(骨密度・視力)は、間の表示順に別の項目があっても続けて並べる."""
+    db.init_db(seed=True)
+    with db.get_conn() as conn:
+        femur = repo.get_item_by_name(conn, "骨密度(大腿骨)")["sort_order"]
+        # 右は大腿骨と腰椎の間、左は体力より後ろの表示順
+        repo.create_item(conn, name=right, category="看護", sort_order=femur, in_radar=1)
+        repo.create_item(conn, name=left, category="看護", sort_order=99, in_radar=1)
+        pid = repo.create_patient(conn, code="V1", name="見本", sex="F", birth_date="1950-01-01")
+        sid = repo.create_session(conn, 1, "2026-07-01", "m.xlsx")
+        data = build_report(conn, pid, sid)
+    names = [ln.name for ln in data.lines if ln.category == "看護"]
+    assert names[-5:] == ["骨密度(大腿骨)", "骨密度(腰椎)", right, left, "CRP"]
