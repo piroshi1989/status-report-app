@@ -218,6 +218,10 @@ def set_item_active(conn, item_id, active: bool) -> None:
     conn.execute("UPDATE eval_items SET is_active=? WHERE id=?", (1 if active else 0, item_id))
 
 
+def set_item_sort_order(conn, item_id, sort_order: int) -> None:
+    conn.execute("UPDATE eval_items SET sort_order=? WHERE id=?", (sort_order, item_id))
+
+
 # --- eval_criteria ---------------------------------------------------------
 
 def list_criteria_for_item(conn, item_id) -> list[sqlite3.Row]:

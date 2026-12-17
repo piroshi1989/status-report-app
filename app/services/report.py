@@ -124,7 +124,7 @@ def _radar_score(score: Optional[int]) -> int:
     return score or 0
 
 
-def _pair_key(name: str) -> str:
+def pair_key(name: str) -> str:
     """「骨密度(大腿骨)」「骨密度(腰椎)」のような組の共通部分(末尾のカッコを除いた名前)."""
     return re.sub(r"\(.*\)$", "", normalize_category(name))
 
@@ -138,7 +138,7 @@ def group_by_category(items: list[sqlite3.Row]) -> list[sqlite3.Row]:
 
     def keys(it):
         category = normalize_category(it["category"])
-        return category, (category, _pair_key(it["name"]))
+        return category, (category, pair_key(it["name"]))
 
     for i, it in enumerate(items):
         for key in keys(it):

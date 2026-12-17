@@ -3,14 +3,15 @@
 from __future__ import annotations
 
 import sqlite3
+from typing import Literal
 
-from fastapi import APIRouter, Depends, File, Form, Request, UploadFile
+from fastapi import APIRouter, Depends, File, Form, HTTPException, Request, UploadFile
 from fastapi.responses import RedirectResponse
 
 from .. import repo, uploads
 from ..deps import get_db
 from ..domain import AGE_BANDS, AGE_BAND_LABELS, normalize_category
-from ..services import criteria_importer
+from ..services import criteria_importer, item_order
 from ..services.importer import DERIVED_INPUTS
 from ..templating import templates
 
@@ -25,7 +26,8 @@ def item_list(
     backup: str = "",
     conn: sqlite3.Connection = Depends(get_db),
 ):
-    items = repo.list_items(conn, include_inactive=True)
+    visible, hidden = item_order.ordered_items(conn)
+    items = visible + hidden
     # 帳票に非表示でも、表示中の派生項目(BMI・SMI 等)の計算に使う項目 → 使い道の項目名
     used_for: dict[str, list[str]] = {}
     for it in items:
@@ -44,6 +46,7 @@ def item_list(
     return templates.TemplateResponse(
         "criteria_list.html",
         {"request": request, "items": items, "settings": settings, "active": "criteria",
+         "movable": item_order.movable(visible),
          "used_for": {k: sorted(v) for k, v in used_for.items()},
          "import_result": (
              {"imported": imported, "created": created or 0, "backup": backup}
@@ -193,6 +196,19 @@ def update_item(
         pm_display=pm_display if pm_display in ("with_pm", "without_pm") else None,
     )
     return RedirectResponse(f"/criteria/{item_id}", status_code=303)
+
+
+@router.post("/{item_id}/move")
+def move_item(
+    item_id: int,
+    direction: Literal["up", "down"] = Form(...),
+    conn: sqlite3.Connection = Depends(get_db),
+):
+    """帳票の並び順を 1 つ上/下へ(一覧の ↑↓)."""
+    if repo.get_item(conn, item_id) is None:
+        raise HTTPException(status_code=404)
+    item_order.move_item(conn, item_id, -1 if direction == "up" else 1)
+    return RedirectResponse(f"/criteria#item-{item_id}", status_code=303)
 
 
 @router.post("/{item_id}/criterion/add")

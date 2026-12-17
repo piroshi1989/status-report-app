@@ -248,7 +248,7 @@ def test_crp_counts_toward_the_summary(tmp_env):
 def test_criteria_list_says_hidden_items_are_still_used_for_calculation(client):
     page = client.get("/criteria").text
     rows = {}
-    for tr in page.split("<tr>")[1:]:
+    for tr in page.split("<tr")[1:]:
         cells = [c.split("</td>")[0] for c in tr.split("<td")[1:]]
         if len(cells) > 1:
             name = cells[1].split(">", 1)[1].split("<")[0].strip()

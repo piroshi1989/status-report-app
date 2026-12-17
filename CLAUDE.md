@@ -23,6 +23,7 @@ app/
     importer.py       測定結果 .xls/.xlsx 取込・列マッピング・派生(BMI)・未登録警告
     patient_importer.py 利用者 .xls/.xlsx 一括取込(新規/更新・空欄は非上書き)・テンプレ生成
     criteria_importer.py 評価基準Excel(評価項目 改訂案形式)取込: シート=年代±PM・項目名マッピング・正規化・置換
+    item_order.py     基準マスタ一覧の ↑↓ による並び替え(区分内のみ・骨密度などの組と SMI/下腿周囲長は 1 まとまり)
     report.py         報告書データ組み立て(表・レーダー・総合評価)
     radar.py          matplotlib レーダー(画面/PDF 共通・PNG)
     pdf.py            ReportLab 個別/一括 PDF(IPAexフォント登録)

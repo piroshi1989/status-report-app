@@ -54,6 +54,11 @@ tr.cat-row td { background: inherit; }
 .btn:hover { background: var(--blue-dark); text-decoration: none; }
 .btn.secondary { background: #fff; color: var(--blue); border: 1px solid var(--blue); }
 .btn.danger { background: #b0392f; }
+.btn:disabled { opacity: .3; cursor: default; }
+.order-cell { white-space: nowrap; }
+/* ↑↓ で動かした直後の行を目立たせる */
+tr.item-row { scroll-margin-top: 40vh; }
+tr.item-row:target td { background: #fff6d6; }
 .btn.small { padding: 4px 10px; font-size: 12px; }
 
 form .field { margin-bottom: 12px; }
