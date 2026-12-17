@@ -23,6 +23,7 @@ app/
     importer.py       測定結果 .xls/.xlsx 取込・列マッピング・派生(BMI)・未登録警告
     patient_importer.py 利用者 .xls/.xlsx 一括取込(新規/更新・空欄は非上書き)・テンプレ生成
     criteria_importer.py 評価基準Excel(評価項目 改訂案形式)取込: シート=年代±PM・項目名マッピング・正規化・置換
+    item_order.py     基準マスタ一覧の ↑↓ による並び替え(区分内のみ・骨密度などの組と SMI/下腿周囲長は 1 まとまり)
     report.py         報告書データ組み立て(表・レーダー・総合評価)
     radar.py          matplotlib レーダー(画面/PDF 共通・PNG)
     pdf.py            ReportLab 個別/一括 PDF(IPAexフォント登録)
@@ -68,9 +69,14 @@ python run.py
   `is_active` は画面上「帳票に表示」。身長・体重・筋肉量は非表示だが取込はされ、
   BMI・SMI・体重増減率の算出に使う(`importer.DERIVED_INPUTS`、基準マスタに「取込のみ」と表示)。
 - 報告書の行は区分ごとにまとめる(`report.group_by_category`: 区分の順は表示順で最初に出る順、
-  区分内は表示順)。区分欄は画面・PDF とも先頭行だけに出して縦に結合する(`ReportData.category_rowspans`)。
+  区分内は表示順。ただし 骨密度(大腿骨)/(腰椎) や 視力(右)/(左) のようにカッコの前が同じ項目は続けて並べる)。区分欄は画面・PDF とも先頭行だけに出して縦に結合する(`ReportData.category_rowspans`)。
+  区分は `domain.normalize_category` で空白・全角半角をそろえて比べる(保存時もそろえ、入力欄は候補から選べる)。
+  区分色は `domain.CATEGORY_COLORS` を PDF の表・画面の表・レーダーの扇形の背景で共通に使う。
 - 評価基準 Excel の基準値は「この値以上」の区切り。最小の基準値が 0 より大きいブロック
   (CRP の「以下」の書き方など)は取込プレビューで注意を出す。
+- 測定結果の列見出しは空白・大文字小文字・全角半角をそろえて照合する(`importer._norm`)。
+- 評価基準 Excel の「視力」は、施設が追加した 視力(右)・視力(左) にも同じ基準を取り込む
+  (`criteria_importer._eye_items`。Excel に左右別の基準があればそちらを優先)。
 - 項目属性 `pm_display`(SMI=PM無のみ / 下腿周囲長=PM有のみ)、`unmeasured_score`・
   `unmeasured_comment`(未計測の HbA1c=★5、血圧=★1)。列追加は `db._ADDED_COLUMNS` で既存 DB に ALTER。
 - 総合評価は帳票項目のうち★4以上の個数(14以上/8〜13/5〜7/4以下 → summary_rank_1..4、

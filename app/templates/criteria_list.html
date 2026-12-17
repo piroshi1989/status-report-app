@@ -16,12 +16,20 @@
 {% endif %}
 
 <div class="card">
+  <p class="muted">報告書に出る順に並んでいます。↑↓ を押すと、同じ区分の中で順番が変わります（全利用者に共通）。
+    骨密度や視力の左右のような組は続けて並び、ほかの項目とはまとめて入れ替わります。</p>
   <table>
-    <tr><th>順</th><th>項目名</th><th>単位</th><th>区分</th><th>評価方向</th><th class="center">レーダー</th><th>取込列名</th><th class="center">帳票</th><th></th></tr>
+    <tr><th class="center">並び順</th><th>項目名</th><th>単位</th><th>区分</th><th>評価方向</th><th class="center">レーダー</th><th>取込列名</th><th class="center">帳票</th><th></th></tr>
     {% for it in items %}
-    <tr>
-      <td class="center">{{ it['sort_order'] }}</td>
-      <td>{{ it['name'] }}{% if it['is_qualitative'] %} <span class="badge">定性</span>{% endif %}{% if it['derived_formula'] %} <span class="badge">派生</span>{% endif %}</td>
+    <tr id="item-{{ it['id'] }}" class="item-row">
+      <td class="center order-cell">
+        {%- if it['id'] in movable %}
+        <form method="post" action="/criteria/{{ it['id'] }}/move">
+          <button class="btn small secondary" name="direction" value="up" title="上へ" aria-label="{{ it['name'] }}を上へ"{% if not movable[it['id']][0] %} disabled{% endif %}>↑</button>
+          <button class="btn small secondary" name="direction" value="down" title="下へ" aria-label="{{ it['name'] }}を下へ"{% if not movable[it['id']][1] %} disabled{% endif %}>↓</button>
+        </form>
+        {%- endif %}</td>
+      <td class="item-name">{{ it['name'] }}{% if it['is_qualitative'] %} <span class="badge">定性</span>{% endif %}{% if it['derived_formula'] %} <span class="badge">派生</span>{% endif %}</td>
       <td>{{ it['unit'] or '' }}</td>
       <td>{{ it['category'] or '' }}</td>
       <td class="muted">{{ it['direction'] }}</td>

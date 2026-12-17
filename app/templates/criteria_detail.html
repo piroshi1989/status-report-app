@@ -11,7 +11,8 @@
     <div class="row">
       <div class="field"><label>項目名</label><input type="text" name="name" value="{{ item['name'] }}" required></div>
       <div class="field"><label>単位</label><input type="text" name="unit" value="{{ item['unit'] or '' }}"></div>
-      <div class="field"><label>区分</label><input type="text" name="category" value="{{ item['category'] or '' }}"></div>
+      <div class="field"><label>区分</label><input type="text" name="category" list="categories" value="{{ item['category'] or '' }}"></div>
+        <datalist id="categories">{% for c in categories %}<option value="{{ c }}">{% endfor %}</datalist>
       <div class="field"><label>表示順</label><input type="number" name="sort_order" value="{{ item['sort_order'] }}"></div>
     </div>
     <div class="row">

@@ -22,7 +22,7 @@ from reportlab.platypus import (
 )
 
 from .. import config
-from ..domain import measured_display
+from ..domain import CATEGORY_COLORS, measured_display
 from .radar import render_radar
 from .report import ReportData
 
@@ -44,19 +44,8 @@ FIT_STEPS = [(8.0, 80), (7.5, 78), (7.0, 76), (6.5, 72), (6.0, 68), (6.0, 60)]
 BASE_COL_WIDTHS_MM = [20, 25, 17, 24, 14, 17, 20]
 _CELL_HPAD_MM = 12 / 72 * 25.4   # Table 既定の左右パディング合計(12pt)。文字幅と違い縮まない
 
-_CAT_COLORS = {
-    # 評価基準 Excel 最終版の区分
-    "看護": colors.HexColor("#f0f7ee"),
-    "体力": colors.HexColor("#eef2f7"),
-    "身体計測": colors.HexColor("#eef2f7"),
-    "栄養": colors.HexColor("#fff4e6"),
-    "検査値": colors.HexColor("#f0f7ee"),
-    "口腔・嚥下": colors.HexColor("#fdeef3"),
-    "感覚機能": colors.HexColor("#eef7f6"),
-    "身体機能": colors.HexColor("#eef2f7"),
-    "生活機能": colors.HexColor("#f4eefa"),
-    "認知": colors.HexColor("#f7f3ea"),
-}
+# 区分色はレーダーの扇形と共通(domain.CATEGORY_COLORS)
+_CAT_COLORS = {name: colors.HexColor(hex_) for name, hex_ in CATEGORY_COLORS.items()}
 
 
 @lru_cache(maxsize=1)
@@ -204,7 +193,8 @@ def _new_doc(buf) -> SimpleDocTemplate:
 
 
 def _radar_png(data: ReportData) -> bytes:
-    return render_radar(data.radar_labels, data.radar_scores, prev_scores=data.radar_prev_scores)
+    return render_radar(data.radar_labels, data.radar_scores, prev_scores=data.radar_prev_scores,
+                        categories=data.radar_categories)
 
 
 def _flow_height(flow: list, width: float, height: float) -> float:

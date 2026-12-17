@@ -16,6 +16,30 @@ AGE_BAND_LABELS = {
 }
 
 
+# 報告書の区分色(表の行・レーダーの扇形で共通)。看護・体力・栄養は互いに見分けられる濃さにする。
+CATEGORY_COLORS = {
+    "看護": "#dcefd6",
+    "体力": "#dce6f5",
+    "栄養": "#fde5c4",
+    # 初期版の区分(施設独自項目で残っている場合用)
+    "身体計測": "#eef2f7",
+    "検査値": "#f0f7ee",
+    "口腔・嚥下": "#fdeef3",
+    "感覚機能": "#eef7f6",
+    "身体機能": "#eef2f7",
+    "生活機能": "#f4eefa",
+    "認知": "#f7f3ea",
+}
+
+
+def normalize_category(category: str | None) -> str:
+    """区分の表記ゆれ(前後や途中の空白、全角・半角)をそろえる。「看護　」→「看護」."""
+    import re
+    import unicodedata
+
+    return re.sub(r"\s+", "", unicodedata.normalize("NFKC", category or ""))
+
+
 def parse_date(value: str | date | None) -> date | None:
     from datetime import datetime
 
