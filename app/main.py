@@ -8,7 +8,7 @@ from fastapi import FastAPI
 from fastapi.staticfiles import StaticFiles
 
 from . import config, db
-from .routers import criteria, home, patients, pdf_router, report, upload
+from .routers import criteria, home, patients, pdf_router, ranking, report, upload
 
 
 @asynccontextmanager
@@ -24,6 +24,7 @@ def create_app() -> FastAPI:
     app.include_router(patients.router)
     app.include_router(upload.router)
     app.include_router(report.router)
+    app.include_router(ranking.router)
     app.include_router(criteria.router)
     app.include_router(pdf_router.router)
     return app

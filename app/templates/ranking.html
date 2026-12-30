@@ -1,0 +1,43 @@
+{% extends "base.html" %}
+{% block content %}
+<h1>順位（グラフの面積順）</h1>
+
+{% if not sessions %}
+<div class="card"><p class="muted">測定データがありません。先に「測定結果取込」を行ってください。</p></div>
+{% else %}
+<div class="card">
+  <form method="get" action="/ranking" class="row" style="align-items:flex-end">
+    <div class="field"><label>測定回</label>
+      <select name="session_id" onchange="this.form.submit()">
+        {% for s in sessions %}
+        <option value="{{ s['id'] }}" {{ 'selected' if s['id']==session_id }}>
+          #{{ s['id'] }} {{ ('第' ~ s['session_no'] ~ '回') if s['session_no'] else '' }}
+          {{ s['measured_on'] or '' }} {{ s['source_file'] or '' }}
+        </option>
+        {% endfor %}
+      </select></div>
+    <div class="field" style="flex:0"><button class="btn secondary">表示</button></div>
+  </form>
+  <p class="muted">状況報告書のレーダーチャートの青い図形が大きい順です。面積は、全項目が★5のときを 100% とした割合です。
+    未測定の項目は 0 として数えるため、測定した項目が少ない利用者は順位が下がります。
+    基準マスタで項目の並び順やレーダーの対象を変えると、順位も変わることがあります。
+    この順位は PDF には出ません。</p>
+</div>
+
+<div class="card">
+  <table>
+    <tr><th class="center">順位</th><th>コード</th><th>氏名</th><th class="right">面積</th><th class="right">測定した項目</th><th></th></tr>
+    {% for r in rows %}
+    <tr>
+      <td class="center">{% if r.rank %}<strong>{{ r.rank }}位</strong>{% else %}<span class="not-measured">未測定</span>{% endif %}</td>
+      <td>{{ r.patient['code'] }}</td>
+      <td>{{ r.patient['name'] }}</td>
+      <td class="right">{{ '%.1f%%'|format(r.ratio * 100) if r.rank else '―' }}</td>
+      <td class="right{% if r.measured_count < r.item_count %} muted{% endif %}">{{ r.measured_count }} / {{ r.item_count }}</td>
+      <td><a class="btn small secondary" href="/report?session_id={{ session_id }}&amp;patient_id={{ r.patient['id'] }}">報告書</a></td>
+    </tr>
+    {% endfor %}
+  </table>
+</div>
+{% endif %}
+{% endblock %}
