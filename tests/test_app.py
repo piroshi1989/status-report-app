@@ -4,7 +4,7 @@ from __future__ import annotations
 
 
 def test_pages_render(client):
-    for path in ["/", "/patients", "/patients/new", "/upload", "/criteria", "/report", "/batch"]:
+    for path in ["/", "/patients", "/patients/new", "/upload", "/criteria", "/report", "/ranking", "/batch"]:
         r = client.get(path)
         assert r.status_code == 200, f"{path} -> {r.status_code}"
 

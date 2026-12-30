@@ -25,9 +25,10 @@ app/
     criteria_importer.py 評価基準Excel(評価項目 改訂案形式)取込: シート=年代±PM・項目名マッピング・正規化・置換
     item_order.py     基準マスタ一覧の ↑↓ による並び替え(区分内のみ・骨密度などの組と SMI/下腿周囲長は 1 まとまり)
     report.py         報告書データ組み立て(表・レーダー・総合評価)
+    ranking.py        レーダーの面積(見た目どおり=隣り合う評価の積の和)による測定回内の順位。/ranking のみで PDF には出さない
     radar.py          matplotlib レーダー(画面/PDF 共通・PNG)
     pdf.py            ReportLab 個別/一括 PDF(IPAexフォント登録)
-  routers/            home/patients/upload/report/criteria/pdf_router
+  routers/            home/patients/upload/report/ranking/criteria/pdf_router
   templates/ static/  Jinja2 テンプレート・CSS・同梱フォント
 scripts/migrate_excel.py  評価基準Excel取込の CLI 版(criteria_importer を使う)
 tests/                評価単体・アプリ結合・(実データ回帰=fixture任意)
